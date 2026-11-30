@@ -48,6 +48,18 @@ public class GoalController : Controller
     }
 
     [HttpGet]
+    [Route("code/{code}")]
+    public async Task<IActionResult> GetGoalByCode(string code)
+    {
+        Goal? goal = await _goalRepo.GetRecordByUniquePropAsync(code, "Code", g => g.Sessions);
+        if (goal == null)
+        {
+            return NotFound();
+        }
+        return Ok(goal);
+    }
+
+    [HttpGet]
     [Route("/goals/name/{title}")]
     public async Task<IActionResult> GetGoalByName(string name)
     {
