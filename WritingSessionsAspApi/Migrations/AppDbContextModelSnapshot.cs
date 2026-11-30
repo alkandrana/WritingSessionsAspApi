@@ -22,6 +22,45 @@ namespace WritingSessionsAspApi.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Goal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("Code", "AuthorId")
+                        .IsUnique();
+
+                    b.ToTable("Goals");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -339,6 +378,9 @@ namespace WritingSessionsAspApi.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<int?>("GoalId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("SceneId")
                         .HasColumnType("integer");
 
@@ -361,6 +403,8 @@ namespace WritingSessionsAspApi.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("GoalId");
 
                     b.HasIndex("SceneId");
 
@@ -385,6 +429,17 @@ namespace WritingSessionsAspApi.Migrations
                         .IsUnique();
 
                     b.ToTable("Statuses");
+                });
+
+            modelBuilder.Entity("Goal", b =>
+                {
+                    b.HasOne("WritingSessionsAspApi.Models.AppUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -474,6 +529,10 @@ namespace WritingSessionsAspApi.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Goal", "Goal")
+                        .WithMany("Sessions")
+                        .HasForeignKey("GoalId");
+
                     b.HasOne("WritingSessionsAspApi.Models.Scene", "Scene")
                         .WithMany()
                         .HasForeignKey("SceneId")
@@ -482,7 +541,14 @@ namespace WritingSessionsAspApi.Migrations
 
                     b.Navigation("Author");
 
+                    b.Navigation("Goal");
+
                     b.Navigation("Scene");
+                });
+
+            modelBuilder.Entity("Goal", b =>
+                {
+                    b.Navigation("Sessions");
                 });
 
             modelBuilder.Entity("WritingSessionsAspApi.Models.Project", b =>

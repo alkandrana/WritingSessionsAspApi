@@ -13,6 +13,8 @@ public class Session : Model
     public int Words { get; set; }
     public int SceneId { get; set; }
     public Scene? Scene { get; set; }
+    public int? GoalId { get; set; }
+    public Goal? Goal { get; set; }
     public string AuthorId { get; set; } = "";
     public AppUser? Author { get; set; }
     public string Type { get; set; } = "";
