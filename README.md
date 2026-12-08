@@ -43,7 +43,7 @@ Start the server:
   dotnet run
 ```
 
-## Configuration (Optional)
+## Configuration
 
   Data stored in the database is separated into user accounts. The [accompanying cli project](https://github.com/alkandrana/writing-logs-cli) is configured to handle access tokens automatically, but if you want to test the API using curl requests or similar, you will first need to create a user account.
   Start the server and go to the swagger documentation for full details on all endpoints: http://localhost:5088/swagger/index.html
