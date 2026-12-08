@@ -23,7 +23,7 @@ As the API is not yet hosted, the only way to run it is to clone it and run it l
 1. Clone the repository:
    ```bash
    git clone https://github.com/alkandrana/WritingSessionsAspApi.git
-   cd project-name
+   cd WritingSessionsAspApi/WritingSessionsAspApi/
    ```
 
 2. Database setup:
