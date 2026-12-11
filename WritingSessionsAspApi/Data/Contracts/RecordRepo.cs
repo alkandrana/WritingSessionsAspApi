@@ -44,13 +44,13 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
 
     public async Task<TEntity?> GetRecordByIdAsync(
         int id,
-        params Expression<Func<TEntity, object>>[] includes
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null
     )
     {
         IQueryable<TEntity> query = _dbSet;
-        foreach (var include in includes)
+        if (include != null)
         {
-            query = query.Include(include);
+            query = include(query);
         }
         TEntity? record = await query.FirstOrDefaultAsync(e => EF.Property<int>(e, "Id") == id);
         return record;

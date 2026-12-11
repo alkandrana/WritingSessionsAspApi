@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using WritingSessionsAspApi.Data.Contracts;
 using WritingSessionsAspApi.Data;
+using WritingSessionsAspApi.Data.Contracts;
 using WritingSessionsAspApi.Models;
 
 namespace WritingSessionsAspApi.Controllers;
@@ -18,7 +18,11 @@ public class GoalController : Controller
     private readonly AppDbContext _ctx;
     private readonly UserManager<AppUser> _userManager;
 
-    public GoalController(IRecordRepo<Goal> goalRepo, UserManager<AppUser> userManager, AppDbContext ctx)
+    public GoalController(
+        IRecordRepo<Goal> goalRepo,
+        UserManager<AppUser> userManager,
+        AppDbContext ctx
+    )
     {
         _goalRepo = goalRepo;
         _userManager = userManager;
@@ -43,7 +47,7 @@ public class GoalController : Controller
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetGoalById(int id)
     {
-        Goal? goal = await _goalRepo.GetRecordByIdAsync(id);
+        Goal? goal = await _goalRepo.GetRecordByIdAsync(id, qu => qu.Include(g => g.Sessions).ThenInclude(ses => ses.Scene));
         if (goal == null)
         {
             return NotFound();
@@ -104,10 +108,14 @@ public class GoalController : Controller
             return Problem("Failed to create goal");
         }
         // Update any sessions that apply to the new Goal
-        List<Session> sessions = await _ctx.Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline).ToListAsync();
+        List<Session> sessions = await _ctx
+            .Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline)
+            .ToListAsync();
         if (sessions.Count > 0)
         {
-            int rowsUpdated = await _ctx.Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline).ExecuteUpdateAsync(setters => setters.SetProperty(ses => ses.GoalId, goal.Id));
+            int rowsUpdated = await _ctx
+                .Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(ses => ses.GoalId, goal.Id));
             if (rowsUpdated < sessions.Count)
             {
                 return Problem("One or more sessions could not be updated.");

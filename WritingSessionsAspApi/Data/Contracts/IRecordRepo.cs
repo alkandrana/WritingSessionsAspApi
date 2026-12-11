@@ -14,7 +14,7 @@ public interface IRecordRepo<TEntity>
 
     public Task<TEntity?> GetRecordByIdAsync(
         int id,
-        params Expression<Func<TEntity, object>>[] includes
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null
     );
 
     public Task<TEntity?> GetRecordByUniquePropAsync(
