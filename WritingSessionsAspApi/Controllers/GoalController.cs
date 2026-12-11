@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using WritingSessionsAspApi.Data.Contracts;
+using WritingSessionsAspApi.Data;
 using WritingSessionsAspApi.Models;
 
 namespace WritingSessionsAspApi.Controllers;
@@ -13,12 +15,14 @@ namespace WritingSessionsAspApi.Controllers;
 public class GoalController : Controller
 {
     private readonly IRecordRepo<Goal> _goalRepo;
+    private readonly AppDbContext _ctx;
     private readonly UserManager<AppUser> _userManager;
 
-    public GoalController(IRecordRepo<Goal> goalRepo, UserManager<AppUser> userManager)
+    public GoalController(IRecordRepo<Goal> goalRepo, UserManager<AppUser> userManager, AppDbContext ctx)
     {
         _goalRepo = goalRepo;
         _userManager = userManager;
+        _ctx = ctx;
     }
 
     // GET: /goals
@@ -80,7 +84,7 @@ public class GoalController : Controller
         goal.AuthorId = currentUser.Id;
         if (goal.StartDate == null)
         {
-            goal.StartDate = DateTime.UtcNow;
+            goal.StartDate = DateOnly.FromDateTime(DateTime.Today);
         }
         Goal? duplicate = await _goalRepo.GetRecordByUniquePropAsync(goal.Code, "Code");
         if (duplicate != null)
@@ -93,10 +97,21 @@ public class GoalController : Controller
                 }
             );
         }
+
         int rowsAffected = await _goalRepo.CreateRecordAsync(goal);
         if (rowsAffected == 0)
         {
             return Problem("Failed to create goal");
+        }
+        // Update any sessions that apply to the new Goal
+        List<Session> sessions = await _ctx.Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline).ToListAsync();
+        if (sessions.Count > 0)
+        {
+            int rowsUpdated = await _ctx.Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline).ExecuteUpdateAsync(setters => setters.SetProperty(ses => ses.GoalId, goal.Id));
+            if (rowsUpdated < sessions.Count)
+            {
+                return Problem("One or more sessions could not be updated.");
+            }
         }
         return Created();
     }
