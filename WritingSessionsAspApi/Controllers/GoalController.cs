@@ -15,18 +15,18 @@ namespace WritingSessionsAspApi.Controllers;
 public class GoalController : Controller
 {
     private readonly IRecordRepo<Goal> _goalRepo;
-    private readonly AppDbContext _ctx;
+    private readonly IRecordRepo<Session> _sessionRepo;
     private readonly UserManager<AppUser> _userManager;
 
     public GoalController(
         IRecordRepo<Goal> goalRepo,
         UserManager<AppUser> userManager,
-        AppDbContext ctx
+        IRecordRepo<Session> sesRepo
     )
     {
         _goalRepo = goalRepo;
         _userManager = userManager;
-        _ctx = ctx;
+        _sessionRepo = sesRepo;
     }
 
     // GET: /goals
@@ -108,19 +108,11 @@ public class GoalController : Controller
             return Problem("Failed to create goal");
         }
         // Update any sessions that apply to the new Goal
-        List<Session> sessions = await _ctx
-            .Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline)
-            .ToListAsync();
-        if (sessions.Count > 0)
-        {
-            int rowsUpdated = await _ctx
-                .Sessions.Where(s => s.Date >= goal.StartDate && s.Date <= goal.Deadline)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(ses => ses.GoalId, goal.Id));
-            if (rowsUpdated < sessions.Count)
-            {
-                return Problem("One or more sessions could not be updated.");
-            }
-        }
+        int rowsUpdated = await _sessionRepo.RelateRecordsAsync(
+            goal.Id,
+            "GoalId",
+            ses => ses.Date >= goal.StartDate && ses.Date <= goal.Deadline
+        );
         return Created();
     }
 

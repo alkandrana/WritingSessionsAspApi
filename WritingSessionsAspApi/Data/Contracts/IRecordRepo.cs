@@ -9,12 +9,12 @@ public interface IRecordRepo<TEntity>
     public Task<List<TEntity>> GetAllRecordsAsync();
     public Task<List<TEntity>> GetSelectRecordsAsync(
         Expression<Func<TEntity, bool>> filter,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object?>>? include = null
     );
 
     public Task<TEntity?> GetRecordByIdAsync(
         int id,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object?>>? include = null
     );
 
     public Task<TEntity?> GetRecordByUniquePropAsync(
@@ -24,6 +24,12 @@ public interface IRecordRepo<TEntity>
     );
 
     public Task<int> CreateRecordAsync(TEntity record);
+
+    public Task<int> RelateRecordsAsync(
+        int value,
+        string propName,
+        Expression<Func<TEntity, bool>> filter
+    );
 
     public Task<int> UpdateRecordAsync(TEntity record);
 

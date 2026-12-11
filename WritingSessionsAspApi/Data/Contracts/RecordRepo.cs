@@ -25,7 +25,7 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
 
     public async Task<List<TEntity>> GetSelectRecordsAsync(
         Expression<Func<TEntity, bool>>? filter = null,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object?>>? include = null
     )
     {
         IQueryable<TEntity> query = _dbSet;
@@ -44,7 +44,7 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
 
     public async Task<TEntity?> GetRecordByIdAsync(
         int id,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object?>>? include = null
     )
     {
         IQueryable<TEntity> query = _dbSet;
@@ -81,6 +81,24 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
         return await _ctx.SaveChangesAsync();
     }
 
+    public async Task<int> RelateRecordsAsync(int value, string propName, Expression<Func<TEntity, bool>> filter)
+    {
+        int rowsUpdated = 0;
+        IQueryable<TEntity> query = _dbSet;
+        query = query.Where(filter);
+        int recordCount = await query.CountAsync();
+
+        if (recordCount > 0)
+        {
+            rowsUpdated = await query.ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    e => EF.Property<int>(e, propName), value
+                )
+            );
+        }
+        return rowsUpdated;
+    }
+
     public async Task<int?> PutRecordAsync(TEntity recordData, int id)
     {
         TEntity? recordToUpdate = await _dbSet.FindAsync(id);
@@ -104,4 +122,6 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
         _dbSet.Remove(record);
         return await _ctx.SaveChangesAsync();
     }
+
+
 }
