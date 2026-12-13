@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 
@@ -81,19 +80,24 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
         return await _ctx.SaveChangesAsync();
     }
 
-    public async Task<int> RelateRecordsAsync(int value, string propName, Expression<Func<TEntity, bool>> filter)
+    public async Task<int> RelateRecordsAsync(
+        int value,
+        string propName,
+        params Expression<Func<TEntity, bool>>[] filter
+    )
     {
         int rowsUpdated = 0;
         IQueryable<TEntity> query = _dbSet;
-        query = query.Where(filter);
+        foreach (var flt in filter)
+        {
+            query = query.Where(flt);
+        }
         int recordCount = await query.CountAsync();
 
         if (recordCount > 0)
         {
-            rowsUpdated = await query.ExecuteUpdateAsync(
-                setters => setters.SetProperty(
-                    e => EF.Property<int>(e, propName), value
-                )
+            rowsUpdated = await query.ExecuteUpdateAsync(setters =>
+                setters.SetProperty(e => EF.Property<int>(e, propName), value)
             );
         }
         return rowsUpdated;
@@ -122,6 +126,4 @@ public class RecordRepo<TEntity> : IRecordRepo<TEntity>
         _dbSet.Remove(record);
         return await _ctx.SaveChangesAsync();
     }
-
-
 }

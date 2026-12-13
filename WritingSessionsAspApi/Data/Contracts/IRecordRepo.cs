@@ -28,7 +28,7 @@ public interface IRecordRepo<TEntity>
     public Task<int> RelateRecordsAsync(
         int value,
         string propName,
-        Expression<Func<TEntity, bool>> filter
+        params Expression<Func<TEntity, bool>>[] filter
     );
 
     public Task<int> UpdateRecordAsync(TEntity record);
