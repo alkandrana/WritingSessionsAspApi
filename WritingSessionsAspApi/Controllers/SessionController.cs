@@ -38,9 +38,8 @@ public class SessionController : Controller
         {
             return Unauthorized();
         }
-        List<Session> sessions = await _sessionRepo.GetSelectRecordsAsync(
-            s => s.AuthorId == currentUser.Id,
-            qu => qu.Include(s => s.Scene).ThenInclude(sc => sc.Project)
+        List<Session> sessions = await _sessionRepo.GetSelectRecordsAsync(s =>
+            s.AuthorId == currentUser.Id
         );
         sessions = sessions
             .OrderBy(s => s.Date)
