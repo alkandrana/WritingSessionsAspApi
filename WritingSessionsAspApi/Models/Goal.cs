@@ -10,6 +10,8 @@ public class Goal : Model
     public int Target { get; set; }
     public DateOnly Deadline { get; set; }
     public DateOnly? StartDate { get; set; }
+    public string? Type { get; set; }
+    public string? Project { get; set; }
     public string AuthorId { get; set; } = "";
     public AppUser? Author { get; set; }
     public ICollection<Session> Sessions { get; set; } = new List<Session>();

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
@@ -16,17 +17,23 @@ public class GoalController : Controller
 {
     private readonly IRecordRepo<Goal> _goalRepo;
     private readonly IRecordRepo<Session> _sessionRepo;
+    private readonly IRecordRepo<Project> _projectRepo;
     private readonly UserManager<AppUser> _userManager;
+    private readonly AppDbContext _ctx;
 
     public GoalController(
         IRecordRepo<Goal> goalRepo,
         UserManager<AppUser> userManager,
-        IRecordRepo<Session> sesRepo
+        IRecordRepo<Session> sesRepo,
+        IRecordRepo<Project> projRepo,
+        AppDbContext ctx
     )
     {
         _goalRepo = goalRepo;
         _userManager = userManager;
         _sessionRepo = sesRepo;
+        _projectRepo = projRepo;
+        _ctx = ctx;
     }
 
     // GET: /goals
@@ -47,7 +54,10 @@ public class GoalController : Controller
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetGoalById(int id)
     {
-        Goal? goal = await _goalRepo.GetRecordByIdAsync(id, qu => qu.Include(g => g.Sessions).ThenInclude(ses => ses.Scene));
+        Goal? goal = await _goalRepo.GetRecordByIdAsync(
+            id,
+            qu => qu.Include(g => g.Sessions).ThenInclude(ses => ses.Scene)
+        );
         if (goal == null)
         {
             return NotFound();
@@ -108,11 +118,24 @@ public class GoalController : Controller
             return Problem("Failed to create goal");
         }
         // Update any sessions that apply to the new Goal
+        Project? project =
+            goal.Project != null
+                ? await _projectRepo.GetRecordByUniquePropAsync(goal.Project, "Code")
+                : null;
+        int projectId = project != null ? project.Id : 0;
+        Expression<Func<Session, bool>> typeFilter =
+            goal.Type != null ? ses => ses.Type == goal.Type : ses => ses != null;
+        Expression<Func<Session, bool>> projectFilter =
+            projectId > 0 ? ses => ses.Scene!.ProjectId == projectId : ses => ses != null;
+
         int rowsUpdated = await _sessionRepo.RelateRecordsAsync(
             goal.Id,
             "GoalId",
-            ses => ses.Date >= goal.StartDate && ses.Date <= goal.Deadline
+            ses => ses.Date >= goal.StartDate && ses.Date <= goal.Deadline,
+            typeFilter,
+            projectFilter
         );
+
         return Created();
     }
 
