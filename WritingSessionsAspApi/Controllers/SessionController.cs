@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using WritingSessionsAspApi.Data;
 using WritingSessionsAspApi.Data.Contracts;
 using WritingSessionsAspApi.Models;
 
@@ -16,17 +15,14 @@ public class SessionController : Controller
 {
     private readonly IRecordRepo<Session> _sessionRepo;
     private readonly UserManager<AppUser> _userManager;
-    private readonly AppDbContext _ctx;
 
     public SessionController(
         IRecordRepo<Session> sessionRepo,
-        UserManager<AppUser> userManager,
-        AppDbContext ctx
+        UserManager<AppUser> userManager
     )
     {
         _sessionRepo = sessionRepo;
         _userManager = userManager;
-        _ctx = ctx;
     }
 
     // GET: /sessions
@@ -38,9 +34,10 @@ public class SessionController : Controller
         {
             return Unauthorized();
         }
+
         List<Session> sessions = await _sessionRepo.GetSelectRecordsAsync(
             s => s.AuthorId == currentUser.Id,
-            qu => qu.Include(s => s.Scene).ThenInclude(sc => sc.Project)
+            qu => qu.Include(s => s.Scene).ThenInclude(sc => sc!.Project)
         );
         sessions = sessions
             .OrderBy(s => s.Date)
@@ -58,6 +55,7 @@ public class SessionController : Controller
         {
             return NotFound();
         }
+
         return Ok(session);
     }
 
@@ -65,11 +63,12 @@ public class SessionController : Controller
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetOneSession(int id)
     {
-        Session? session = await _sessionRepo.GetRecordByIdAsync(id);
+        Session? session = await _sessionRepo.GetRecordByIdAsync(id, qu => qu.Include(ses => ses.Scene));
         if (session == null)
         {
             return NotFound();
         }
+
         return Ok(session);
     }
 
@@ -89,7 +88,7 @@ public class SessionController : Controller
     public async Task<IActionResult> GetSessionsByProject(int projectId)
     {
         List<Session> sessions = await _sessionRepo.GetSelectRecordsAsync(
-            ses => ses.Scene.ProjectId == projectId,
+            ses => ses.Scene!.ProjectId == projectId,
             qu => qu.Include(s => s.Scene)
         );
         return Ok(sessions);
@@ -103,6 +102,7 @@ public class SessionController : Controller
         {
             return Unauthorized();
         }
+
         session.Author = currentUser;
         List<Session> duplicates = await _sessionRepo.GetSelectRecordsAsync(ses =>
             ses.Code == session.Code && ses.AuthorId == currentUser.Id
@@ -117,11 +117,13 @@ public class SessionController : Controller
                 }
             );
         }
+
         int rowsAffected = await _sessionRepo.CreateRecordAsync(session);
         if (rowsAffected == 0)
         {
             return Problem("Failed to create session");
         }
+
         return Created();
     }
 
@@ -131,25 +133,24 @@ public class SessionController : Controller
         [FromBody] JsonPatchDocument<Session> sessionData
     )
     {
-        if (sessionData == null)
-        {
-            return BadRequest();
-        }
         Session? sessionToUpdate = await _sessionRepo.GetRecordByIdAsync(id);
         if (sessionToUpdate == null)
         {
             return NotFound();
         }
+
         sessionData.ApplyTo(sessionToUpdate, ModelState);
         if (!TryValidateModel(sessionToUpdate) || !ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
+
         int rowsAffected = await _sessionRepo.UpdateRecordAsync(sessionToUpdate);
         if (rowsAffected == 0)
         {
             return Problem("Failed to update session");
         }
+
         return NoContent();
     }
 
@@ -161,11 +162,13 @@ public class SessionController : Controller
         {
             return NotFound();
         }
+
         int rowsAffected = await _sessionRepo.DeleteRecordAsync(sessionToDelete);
         if (rowsAffected == 0)
         {
             return Problem("Failed to delete session");
         }
+
         return NoContent();
     }
 }

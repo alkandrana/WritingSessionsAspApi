@@ -13,12 +13,10 @@ namespace WritingSessionsAspApi.Controllers;
 public class SceneController : Controller
 {
     private readonly IRecordRepo<Scene> _sceneRepo;
-    private readonly IRecordRepo<Project> _projectRepo;
 
-    public SceneController(IRecordRepo<Scene> sceneRepo, IRecordRepo<Project> projectRepo)
+    public SceneController(IRecordRepo<Scene> sceneRepo)
     {
         _sceneRepo = sceneRepo;
-        _projectRepo = projectRepo;
     }
 
     // GET: /sessions
@@ -43,6 +41,7 @@ public class SceneController : Controller
         {
             return NotFound();
         }
+
         return Ok(scene);
     }
 
@@ -53,13 +52,14 @@ public class SceneController : Controller
         Scene? scene = await _sceneRepo.GetRecordByUniquePropAsync(
             code,
             "Code",
-            sc => sc.Project,
-            sc => sc.Status
+            sc => sc.Project!,
+            sc => sc.Status!
         );
         if (scene == null)
         {
             return NotFound();
         }
+
         return Ok(scene);
     }
 
@@ -77,6 +77,7 @@ public class SceneController : Controller
         {
             return NotFound();
         }
+
         return Ok(sortedScenes);
     }
 
@@ -92,21 +93,15 @@ public class SceneController : Controller
         {
             return NotFound();
         }
+
         return Ok(scenes);
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateScene(Scene scene)
     {
-        Console.WriteLine("IN SCENE CREATE");
-        if (scene == null)
-        {
-            return BadRequest();
-        }
-        if (scene.Created == null)
-        {
-            scene.Created = DateTime.UtcNow;
-        }
+        scene.Created ??= DateTime.UtcNow;
+
         List<Scene> duplicates = await _sceneRepo.GetSelectRecordsAsync(sc =>
             sc.Code.ToLower() == scene.Code.ToLower() && sc.ProjectId == scene.ProjectId
         );
@@ -137,11 +132,13 @@ public class SceneController : Controller
                 scene.Sequence = 1;
             }
         }
+
         int rowsAffected = await _sceneRepo.CreateRecordAsync(scene);
         if (rowsAffected == 0)
         {
             return Problem("Failed to create scene");
         }
+
         return Created();
     }
 
@@ -151,25 +148,24 @@ public class SceneController : Controller
         [FromBody] JsonPatchDocument<Scene> sceneData
     )
     {
-        if (sceneData == null)
-        {
-            return BadRequest();
-        }
         Scene? sceneToUpdate = await _sceneRepo.GetRecordByIdAsync(id);
         if (sceneToUpdate == null)
         {
             return NotFound();
         }
+
         sceneData.ApplyTo(sceneToUpdate, ModelState);
         if (!TryValidateModel(sceneToUpdate) || !ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
+
         int rowsAffected = await _sceneRepo.UpdateRecordAsync(sceneToUpdate);
         if (rowsAffected == 0)
         {
             return Problem("Failed to update scene");
         }
+
         return NoContent();
     }
 
@@ -181,11 +177,13 @@ public class SceneController : Controller
         {
             return NotFound();
         }
+
         int rowsAffected = await _sceneRepo.DeleteRecordAsync(sceneToDelete);
         if (rowsAffected == 0)
         {
             return Problem("Failed to delete scene");
         }
+
         return NoContent();
     }
 }
